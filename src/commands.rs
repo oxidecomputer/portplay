@@ -119,20 +119,25 @@ pub fn cmd_read(
 
     match crate::sockets::read_fd(fd_info.raw_fd, nbytes) {
         Ok(data) => {
-            let display = format_read_data(&data);
-            Ok(Some(format!("Read {} bytes: {}", data.len(), display)))
+            // Check if all bytes are 'X' (the expected data from write).
+            let all_x = data.iter().all(|&b| b == b'X');
+            if !all_x && !data.is_empty() {
+                Ok(Some(format!(
+                    "Read {} bytes (warning: not all 'X' as expected)",
+                    data.len()
+                )))
+            } else {
+                Ok(Some(format!("Read {} bytes", data.len())))
+            }
         }
-        Err(e) => Ok(Some(format!("Error reading: {}", e))),
-    }
-}
-
-/// Formats read data for display.
-fn format_read_data(data: &[u8]) -> String {
-    // Try to display as UTF-8, fall back to hex.
-    if let Ok(s) = std::str::from_utf8(data) {
-        format!("{:?}", s)
-    } else {
-        format!("{:02x?}", data)
+        Err(e) => {
+            // Check if this is EAGAIN/EWOULDBLOCK.
+            if e.kind() == std::io::ErrorKind::WouldBlock {
+                Ok(Some("No bytes available for reading".to_string()))
+            } else {
+                Ok(Some(format!("Error reading: {}", e)))
+            }
+        }
     }
 }
 
