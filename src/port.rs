@@ -56,15 +56,27 @@ pub fn dissociate_fd(port_fd: RawFd, fd: RawFd) -> io::Result<()> {
 /// Retrieves a single event from the port (non-blocking).
 ///
 /// Returns Ok(None) if no events are available.
+///
+/// Uses port_getn to work around https://www.illumos.org/issues/14912.
 pub fn get_event(port_fd: RawFd) -> io::Result<Option<PortEvent>> {
     let mut event: libc::port_event = unsafe { std::mem::zeroed() };
-    event.portev_user = 12345 as *mut libc::c_void;
     let mut timeout = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+    let mut nget: libc::c_uint = 1;
 
-    let result =
-        unsafe { libc::port_get(port_fd, &mut event, &mut timeout) };
+    let result = unsafe {
+        libc::port_getn(port_fd, &mut event, 1, &mut nget, &mut timeout)
+    };
 
-    if result < 0 {
+    // port_getn can return -1 with errno ETIME but still have events
+    // available in nget.
+    if nget > 0 {
+        Ok(Some(PortEvent {
+            events: event.portev_events as i32,
+            source: event.portev_source as u16,
+            object: event.portev_object as usize,
+            user_data: event.portev_user as usize,
+        }))
+    } else if result < 0 {
         let err = io::Error::last_os_error();
         // ETIME indicates timeout (no events available).
         if err.raw_os_error() == Some(libc::ETIME) {
@@ -73,12 +85,7 @@ pub fn get_event(port_fd: RawFd) -> io::Result<Option<PortEvent>> {
             Err(err)
         }
     } else {
-        Ok(Some(PortEvent {
-            events: event.portev_events as i32,
-            source: event.portev_source as u16,
-            object: event.portev_object as usize,
-            user_data: event.portev_user as usize,
-        }))
+        Ok(None)
     }
 }
 
