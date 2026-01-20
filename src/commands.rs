@@ -153,7 +153,14 @@ pub fn cmd_write(
 
     match crate::sockets::write_fd(fd_info.raw_fd, nbytes) {
         Ok(written) => Ok(Some(format!("Wrote {} bytes", written))),
-        Err(e) => Ok(Some(format!("Error writing: {}", e))),
+        Err(e) => {
+            // Check if this is EAGAIN/EWOULDBLOCK.
+            if e.kind() == std::io::ErrorKind::WouldBlock {
+                Ok(Some("Cannot write without blocking".to_string()))
+            } else {
+                Ok(Some(format!("Error writing: {}", e)))
+            }
+        }
     }
 }
 
