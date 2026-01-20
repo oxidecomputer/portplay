@@ -17,7 +17,7 @@ pub enum FdType {
 /// Information about a tracked file descriptor.
 pub struct FdInfo {
     /// The TCP stream (kept alive to maintain FD ownership).
-    pub stream: TcpStream,
+    _stream: TcpStream,
 
     /// The actual file descriptor (cached for syscalls).
     pub raw_fd: RawFd,
@@ -35,13 +35,13 @@ pub struct ReplState {
     pub port_fd: RawFd,
 
     /// The server socket file descriptor.
-    pub server_fd: RawFd,
+    _server_fd: RawFd,
 
     /// The server listener (needs to be kept alive for accept).
     pub server_listener: TcpListener,
 
     /// The server's listening address (for display purposes).
-    pub server_addr: SocketAddr,
+    _server_addr: SocketAddr,
 
     /// Map from raw FD to file descriptor info.
     fd_map: HashMap<RawFd, FdInfo>,
@@ -57,9 +57,9 @@ impl ReplState {
     ) -> Self {
         Self {
             port_fd,
-            server_fd,
+            _server_fd: server_fd,
             server_listener,
-            server_addr,
+            _server_addr: server_addr,
             fd_map: HashMap::new(),
         }
     }
@@ -72,8 +72,10 @@ impl ReplState {
         fd_type: FdType,
         description: String,
     ) {
-        self.fd_map
-            .insert(raw_fd, FdInfo { stream, raw_fd, fd_type, description });
+        self.fd_map.insert(
+            raw_fd,
+            FdInfo { _stream: stream, raw_fd, fd_type, description },
+        );
     }
 
     /// Retrieves information about a tracked file descriptor.

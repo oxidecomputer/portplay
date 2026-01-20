@@ -7,7 +7,6 @@ use std::os::fd::RawFd;
 #[derive(Debug)]
 pub struct PortEvent {
     pub events: i32,
-    pub source: u16,
     pub object: usize,
     pub user_data: usize,
 }
@@ -72,7 +71,6 @@ pub fn get_event(port_fd: RawFd) -> io::Result<Option<PortEvent>> {
     if nget > 0 {
         Ok(Some(PortEvent {
             events: event.portev_events as i32,
-            source: event.portev_source as u16,
             object: event.portev_object as usize,
             user_data: event.portev_user as usize,
         }))
