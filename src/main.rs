@@ -26,9 +26,9 @@ fn build_associate_command() -> Command {
         .about("Associate a file descriptor with the event port")
         .arg(
             Arg::new("fd")
-                .help("File descriptor ID")
+                .help("File descriptor")
                 .required(true)
-                .value_parser(value_parser!(u32)),
+                .value_parser(value_parser!(i32)),
         )
         .arg(
             Arg::new("events")
@@ -42,9 +42,9 @@ fn build_dissociate_command() -> Command {
         .about("Dissociate a file descriptor from the event port")
         .arg(
             Arg::new("fd")
-                .help("File descriptor ID")
+                .help("File descriptor")
                 .required(true)
-                .value_parser(value_parser!(u32)),
+                .value_parser(value_parser!(i32)),
         )
 }
 
@@ -53,9 +53,9 @@ fn build_read_command() -> Command {
         .about("Read from a file descriptor")
         .arg(
             Arg::new("fd")
-                .help("File descriptor ID")
+                .help("File descriptor")
                 .required(true)
-                .value_parser(value_parser!(u32)),
+                .value_parser(value_parser!(i32)),
         )
         .arg(
             Arg::new("nbytes")
@@ -69,9 +69,9 @@ fn build_write_command() -> Command {
         .about("Write to a file descriptor")
         .arg(
             Arg::new("fd")
-                .help("File descriptor ID")
+                .help("File descriptor")
                 .required(true)
-                .value_parser(value_parser!(u32)),
+                .value_parser(value_parser!(i32)),
         )
         .arg(
             Arg::new("nbytes")

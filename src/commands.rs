@@ -11,16 +11,13 @@ pub fn cmd_accept(
 ) -> Result<Option<String>> {
     match crate::sockets::accept_connection(&state.server_listener) {
         Ok(Some((stream, fd, addr))) => {
-            let id = state.add_fd(
+            state.add_fd(
                 stream,
                 fd,
                 FdType::AcceptedConnection,
                 addr.to_string(),
             );
-            Ok(Some(format!(
-                "Accepted connection from {} (FD ID: {})",
-                addr, id
-            )))
+            Ok(Some(format!("Accepted connection from {} (FD: {})", addr, fd)))
         }
         Ok(None) => Ok(Some("No pending connections".to_string())),
         Err(e) => Ok(Some(format!("Error accepting: {}", e))),
@@ -41,13 +38,13 @@ pub fn cmd_connect(
 
     match crate::sockets::create_connection(addr) {
         Ok((stream, fd)) => {
-            let id = state.add_fd(
+            state.add_fd(
                 stream,
                 fd,
                 FdType::OutgoingConnection,
                 addr.to_string(),
             );
-            Ok(Some(format!("Connected to {} (FD ID: {})", addr, id)))
+            Ok(Some(format!("Connected to {} (FD: {})", addr, fd)))
         }
         Err(e) => Ok(Some(format!("Error connecting: {}", e))),
     }
@@ -58,12 +55,12 @@ pub fn cmd_associate(
     args: ArgMatches,
     state: &mut ReplState,
 ) -> Result<Option<String>> {
-    let fd_id = *args.get_one::<u32>("fd").unwrap();
+    let fd = *args.get_one::<i32>("fd").unwrap();
     let events_str = args.get_one::<String>("events").unwrap();
 
-    let fd_info = match state.get_fd(fd_id) {
+    let fd_info = match state.get_fd(fd) {
         Some(info) => info,
-        None => return Ok(Some(format!("Unknown FD ID: {}", fd_id))),
+        None => return Ok(Some(format!("Unknown FD: {}", fd))),
     };
 
     let events = match crate::port::parse_events(events_str) {
@@ -75,11 +72,11 @@ pub fn cmd_associate(
         state.port_fd,
         fd_info.raw_fd,
         events,
-        fd_id as usize,
+        fd as usize,
     ) {
         Ok(()) => Ok(Some(format!(
             "Associated FD {} with events {}",
-            fd_id,
+            fd,
             crate::port::format_events(events)
         ))),
         Err(e) => Ok(Some(format!("Error associating: {}", e))),
@@ -91,15 +88,15 @@ pub fn cmd_dissociate(
     args: ArgMatches,
     state: &mut ReplState,
 ) -> Result<Option<String>> {
-    let fd_id = *args.get_one::<u32>("fd").unwrap();
+    let fd = *args.get_one::<i32>("fd").unwrap();
 
-    let fd_info = match state.get_fd(fd_id) {
+    let fd_info = match state.get_fd(fd) {
         Some(info) => info,
-        None => return Ok(Some(format!("Unknown FD ID: {}", fd_id))),
+        None => return Ok(Some(format!("Unknown FD: {}", fd))),
     };
 
     match crate::port::dissociate_fd(state.port_fd, fd_info.raw_fd) {
-        Ok(()) => Ok(Some(format!("Dissociated FD {}", fd_id))),
+        Ok(()) => Ok(Some(format!("Dissociated FD {}", fd))),
         Err(e) => Ok(Some(format!("Error dissociating: {}", e))),
     }
 }
@@ -109,12 +106,12 @@ pub fn cmd_read(
     args: ArgMatches,
     state: &mut ReplState,
 ) -> Result<Option<String>> {
-    let fd_id = *args.get_one::<u32>("fd").unwrap();
+    let fd = *args.get_one::<i32>("fd").unwrap();
     let nbytes = args.get_one::<usize>("nbytes").copied().unwrap_or(100);
 
-    let fd_info = match state.get_fd(fd_id) {
+    let fd_info = match state.get_fd(fd) {
         Some(info) => info,
-        None => return Ok(Some(format!("Unknown FD ID: {}", fd_id))),
+        None => return Ok(Some(format!("Unknown FD: {}", fd))),
     };
 
     match crate::sockets::read_fd(fd_info.raw_fd, nbytes) {
@@ -146,12 +143,12 @@ pub fn cmd_write(
     args: ArgMatches,
     state: &mut ReplState,
 ) -> Result<Option<String>> {
-    let fd_id = *args.get_one::<u32>("fd").unwrap();
+    let fd = *args.get_one::<i32>("fd").unwrap();
     let nbytes = *args.get_one::<usize>("nbytes").unwrap();
 
-    let fd_info = match state.get_fd(fd_id) {
+    let fd_info = match state.get_fd(fd) {
         Some(info) => info,
-        None => return Ok(Some(format!("Unknown FD ID: {}", fd_id))),
+        None => return Ok(Some(format!("Unknown FD: {}", fd))),
     };
 
     match crate::sockets::write_fd(fd_info.raw_fd, nbytes) {
@@ -167,15 +164,15 @@ pub fn cmd_poll(
 ) -> Result<Option<String>> {
     match crate::port::get_event(state.port_fd) {
         Ok(Some(event)) => {
-            let fd_id = event.user_data as u32;
+            let fd = event.user_data as i32;
             let fd_desc = state
-                .get_fd(fd_id)
+                .get_fd(fd)
                 .map(|info| info.description.clone())
-                .unwrap_or_else(|| format!("unknown FD {}", fd_id));
+                .unwrap_or_else(|| format!("unknown FD {}", fd));
 
             Ok(Some(format!(
                 "Event: FD {} ({}), events: {}, object: 0x{:x}",
-                fd_id,
+                fd,
                 fd_desc,
                 crate::port::format_events(event.events),
                 event.object
@@ -198,10 +195,10 @@ pub fn cmd_list(
     }
 
     let mut output = String::from("Tracked file descriptors:\n");
-    for (id, info) in fds {
+    for (fd, info) in fds {
         output.push_str(&format!(
-            "  ID {}: {} (raw FD: {}) - {:?}\n",
-            id, info.description, info.raw_fd, info.fd_type
+            "  FD {}: {} - {:?}\n",
+            fd, info.description, info.fd_type
         ));
     }
 

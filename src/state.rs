@@ -43,11 +43,8 @@ pub struct ReplState {
     /// The server's listening address (for display purposes).
     pub server_addr: SocketAddr,
 
-    /// Map from user-friendly ID (u32) to actual file descriptor info.
-    fd_map: HashMap<u32, FdInfo>,
-
-    /// Counter for assigning the next FD identifier.
-    next_fd_id: u32,
+    /// Map from raw FD to file descriptor info.
+    fd_map: HashMap<RawFd, FdInfo>,
 }
 
 impl ReplState {
@@ -64,38 +61,31 @@ impl ReplState {
             server_listener,
             server_addr,
             fd_map: HashMap::new(),
-            next_fd_id: 1,
         }
     }
 
     /// Adds a file descriptor to tracking.
-    ///
-    /// Returns the assigned ID.
     pub fn add_fd(
         &mut self,
         stream: TcpStream,
         raw_fd: RawFd,
         fd_type: FdType,
         description: String,
-    ) -> u32 {
-        let id = self.next_fd_id;
-        self.next_fd_id += 1;
-
-        self.fd_map.insert(id, FdInfo { stream, raw_fd, fd_type, description });
-
-        id
+    ) {
+        self.fd_map
+            .insert(raw_fd, FdInfo { stream, raw_fd, fd_type, description });
     }
 
     /// Retrieves information about a tracked file descriptor.
-    pub fn get_fd(&self, id: u32) -> Option<&FdInfo> {
-        self.fd_map.get(&id)
+    pub fn get_fd(&self, fd: RawFd) -> Option<&FdInfo> {
+        self.fd_map.get(&fd)
     }
 
     /// Lists all tracked file descriptors.
-    pub fn list_fds(&self) -> Vec<(u32, &FdInfo)> {
+    pub fn list_fds(&self) -> Vec<(RawFd, &FdInfo)> {
         let mut fds: Vec<_> =
             self.fd_map.iter().map(|(k, v)| (*k, v)).collect();
-        fds.sort_by_key(|(id, _)| *id);
+        fds.sort_by_key(|(fd, _)| *fd);
         fds
     }
 }
