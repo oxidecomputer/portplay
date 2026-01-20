@@ -121,9 +121,6 @@ Available commands:
   list                  - Show tracked file descriptors
   help [COMMAND]        - Show help
   exit                  - Quit
-
-Note: Event ports use one-shot semantics. After retrieving an event with 'poll',
-      you must re-associate the FD to receive more events.
 "#,
         server_addr, port_fd
     );
