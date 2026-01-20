@@ -4,12 +4,18 @@ use std::io;
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::os::fd::{AsRawFd, RawFd};
 
-/// Creates a TCP server socket bound to an arbitrary port.
+/// Creates a TCP server socket bound to the specified address, or an
+/// arbitrary port on 127.0.0.1 if no address is provided.
 ///
 /// Returns the listener, its raw FD, and the bound address.
-pub fn create_server() -> io::Result<(TcpListener, RawFd, SocketAddr)> {
-    // Bind to port 0 to get an arbitrary available port.
-    let listener = TcpListener::bind("127.0.0.1:0")?;
+pub fn create_server(
+    listen_addr: Option<SocketAddr>,
+) -> io::Result<(TcpListener, RawFd, SocketAddr)> {
+    // Bind to the specified address, or default to 127.0.0.1:0.
+    let bind_addr = listen_addr
+        .map(|a| a.to_string())
+        .unwrap_or_else(|| "127.0.0.1:0".to_string());
+    let listener = TcpListener::bind(&bind_addr)?;
     let addr = listener.local_addr()?;
     let fd = listener.as_raw_fd();
 

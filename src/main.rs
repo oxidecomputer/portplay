@@ -3,6 +3,7 @@
 use reedline_repl_rs::Repl;
 use reedline_repl_rs::clap::{Arg, Command, value_parser};
 use std::io;
+use std::net::SocketAddr;
 
 mod commands;
 mod port;
@@ -91,12 +92,38 @@ fn build_list_command() -> Command {
 }
 
 fn main() -> io::Result<()> {
+    // Parse command-line arguments.
+    let matches = Command::new("portplay")
+        .version("0.1.0")
+        .about("Interactive CLI REPL for debugging illumos event ports")
+        .arg(
+            Arg::new("listen")
+                .help("Listen address (e.g., 127.0.0.1:8080)")
+                .value_name("ADDR")
+                .index(1),
+        )
+        .get_matches();
+
+    // Parse the optional listen address.
+    let listen_addr =
+        if let Some(addr_str) = matches.get_one::<String>("listen") {
+            Some(addr_str.parse::<SocketAddr>().map_err(|e| {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    format!("Invalid listen address: {}", e),
+                )
+            })?)
+        } else {
+            None
+        };
+
     // Create the event port.
     let port_fd = port::create_port()?;
     println!("Created event port (FD: {})", port_fd);
 
     // Create the server socket.
-    let (server_listener, server_fd, server_addr) = sockets::create_server()?;
+    let (server_listener, server_fd, server_addr) =
+        sockets::create_server(listen_addr)?;
     println!("Server listening on {} (FD: {})", server_addr, server_fd);
 
     // Initialize state.
