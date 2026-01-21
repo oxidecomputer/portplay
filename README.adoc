@@ -1,0 +1,27 @@
+= `portplay`
+
+```
+$ cargo run
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running `target/debug/portplay`
+Created event port (FD: 3)
+Server listening on 127.0.0.1:61503 (FD: 4)
+Welcome to portplay - illumos event port REPL
+
+Server listening on: 127.0.0.1:61503
+Event port FD: 3
+
+Available commands:
+  accept                - Accept connection on server socket
+  connect ADDR:PORT     - Connect to remote address
+  associate FD EVENTS   - Associate FD with port (POLLIN, POLLOUT, POLLIN|POLLOUT)
+  dissociate FD         - Remove FD from port
+  read FD [NBYTES]      - Read up to NBYTES (default: 100)
+  write FD NBYTES       - Write NBYTES of dummy data
+  poll                  - Check for events (non-blocking)
+  list                  - Show tracked file descriptors
+  help [COMMAND]        - Show help
+  exit                  - Quit
+
+portplay@ivanova [0]〉
+```
