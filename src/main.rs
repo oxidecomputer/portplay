@@ -91,6 +91,24 @@ fn build_list_command() -> Command {
     Command::new("list").about("Show all tracked file descriptors")
 }
 
+/// Gets the system hostname.
+fn get_hostname() -> String {
+    let mut buf = vec![0u8; 256];
+    let result = unsafe {
+        libc::gethostname(buf.as_mut_ptr() as *mut libc::c_char, buf.len())
+    };
+
+    if result == 0 {
+        // Find the null terminator.
+        if let Some(nul_pos) = buf.iter().position(|&c| c == 0) {
+            buf.truncate(nul_pos);
+        }
+        String::from_utf8(buf).unwrap_or_else(|_| "unknown".to_string())
+    } else {
+        "unknown".to_string()
+    }
+}
+
 fn main() -> io::Result<()> {
     // Parse command-line arguments.
     let matches = Command::new("portplay")
@@ -116,6 +134,9 @@ fn main() -> io::Result<()> {
         } else {
             None
         };
+
+    // Get the system hostname.
+    let hostname = get_hostname();
 
     // Create the event port.
     let port_fd = port::create_port()?;
@@ -153,8 +174,9 @@ Available commands:
     );
 
     // Build and run the REPL.
+    let prompt_name = format!("portplay@{}", hostname);
     let mut repl = Repl::new(state)
-        .with_name("portplay")
+        .with_name(&prompt_name)
         .with_version("0.1.0")
         .with_description("illumos event port debugger")
         .with_banner(&banner)

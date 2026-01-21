@@ -49,9 +49,8 @@ pub fn accept_connection(
 ///
 /// Returns the stream and its raw FD.
 pub fn create_connection(addr: SocketAddr) -> io::Result<(TcpStream, RawFd)> {
-    // Create a blocking connection with timeout.
-    let stream =
-        TcpStream::connect_timeout(&addr, std::time::Duration::from_secs(5))?;
+    // Create a blocking connection.
+    let stream = TcpStream::connect(addr)?;
 
     // Switch to non-blocking mode.
     stream.set_nonblocking(true)?;
