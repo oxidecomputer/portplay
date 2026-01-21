@@ -91,6 +91,17 @@ fn build_list_command() -> Command {
     Command::new("list").about("Show all tracked file descriptors")
 }
 
+/// Updates the prompt after each command with the command counter.
+fn update_prompt(
+    context: &mut state::ReplState,
+) -> reedline_repl_rs::Result<Option<String>> {
+    context.command_count += 1;
+    Ok(Some(format!(
+        "portplay@{} [{}]",
+        context.hostname, context.command_count
+    )))
+}
+
 /// Gets the system hostname.
 fn get_hostname() -> String {
     let mut buf = vec![0u8; 256];
@@ -148,8 +159,13 @@ fn main() -> io::Result<()> {
     println!("Server listening on {} (FD: {})", server_addr, server_fd);
 
     // Initialize state.
-    let state =
-        state::ReplState::new(port_fd, server_listener, server_fd, server_addr);
+    let state = state::ReplState::new(
+        port_fd,
+        server_listener,
+        server_fd,
+        server_addr,
+        hostname.clone(),
+    );
 
     // Build the banner.
     let banner = format!(
@@ -174,12 +190,14 @@ Available commands:
     );
 
     // Build and run the REPL.
-    let prompt_name = format!("portplay@{}", hostname);
+    let prompt_name = format!("portplay@{} [0]", hostname);
     let mut repl = Repl::new(state)
         .with_name(&prompt_name)
         .with_version("0.1.0")
         .with_description("illumos event port debugger")
         .with_banner(&banner)
+        .without_clock()
+        .with_on_after_command(update_prompt)
         .with_command(build_accept_command(), commands::cmd_accept)
         .with_command(build_connect_command(), commands::cmd_connect)
         .with_command(build_associate_command(), commands::cmd_associate)

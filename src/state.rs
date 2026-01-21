@@ -45,6 +45,12 @@ pub struct ReplState {
 
     /// Map from raw FD to file descriptor info.
     fd_map: HashMap<RawFd, FdInfo>,
+
+    /// System hostname (for prompt display).
+    pub hostname: String,
+
+    /// Number of commands executed so far.
+    pub command_count: usize,
 }
 
 impl ReplState {
@@ -54,6 +60,7 @@ impl ReplState {
         server_listener: TcpListener,
         server_fd: RawFd,
         server_addr: SocketAddr,
+        hostname: String,
     ) -> Self {
         Self {
             port_fd,
@@ -61,6 +68,8 @@ impl ReplState {
             server_listener,
             _server_addr: server_addr,
             fd_map: HashMap::new(),
+            hostname,
+            command_count: 0,
         }
     }
 
